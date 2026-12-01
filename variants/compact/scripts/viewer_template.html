@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Exploded Viewer — Compact Stacked 4-Key Zigbee Kids' Remote</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    html, body { height: 100%; overflow: hidden; }
+    canvas { touch-action: none; display: block; }
+    input[type="range"] { cursor: pointer; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 h-full flex flex-col">
+  <!-- Top Header & Camera Presets -->
+  <header class="shrink-0 px-3 py-2 border-b border-[var(--border)] bg-[var(--card)] flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="font-semibold text-sm truncate">Compact Stacked Zigbee Remote — 3D CAD Viewer</span>
+      <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-xs font-mono bg-[var(--secondary)] text-[var(--secondary-foreground)]">86 × 29 × 18.8 mm (−47% Area) · 0 Collisions</span>
+    </div>
+    <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap text-xs">
+      <button data-preset="exploded" class="preset-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">Exploded</button>
+      <button data-preset="assembled" class="preset-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85">Assembled</button>
+      <button data-preset="slice_stack" class="preset-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85">Slice Stack</button>
+      <button data-preset="slice_led" class="preset-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85">Slice LED</button>
+      <button data-preset="usbc" class="preset-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85">USB-C Side</button>
+      <button data-preset="bottom" class="preset-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85">Bottom</button>
+      <button id="togglePanelBtn" class="md:hidden px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)]">Parts</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace: 3D Viewport + Side Inspector -->
+  <div class="flex-1 min-h-0 flex relative overflow-hidden">
+    <!-- 3D WebGL Canvas Container -->
+    <main class="flex-1 min-w-0 relative flex flex-col">
+      <div class="flex-1 min-h-0 relative">
+        <canvas id="glCanvas" class="w-full h-full"></canvas>
+
+        <!-- Loading overlay -->
+        <div id="loadingBadge" class="absolute inset-0 flex items-center justify-center bg-[var(--background)]/80 text-xs font-mono">
+          Unpacking 16 exact CAD meshes...
+        </div>
+
+        <!-- Selected Component Floating Info Pill -->
+        <div id="inspectorCard" class="hidden absolute top-3 left-3 max-w-xs p-3 rounded-lg border border-[var(--border)] bg-[var(--card)]/95 shadow-lg text-xs space-y-1 pointer-events-auto">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="inspSwatch" class="w-3 h-3 rounded-sm shrink-0 border border-[var(--border)]"></span>
+              <span id="inspTitle" class="font-semibold truncate"></span>
+            </div>
+            <button id="inspClose" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] px-1">✕</button>
+          </div>
+          <div id="inspMeta" class="font-mono text-[var(--muted-foreground)]"></div>
+          <p id="inspDesc" class="text-[var(--foreground)] leading-snug"></p>
+        </div>
+
+        <!-- Bottom-left Orbit Hint -->
+        <div class="hidden sm:flex absolute bottom-3 left-3 px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)]/85 text-xs text-[var(--muted-foreground)] gap-3 pointer-events-none">
+          <span>Drag: Orbit</span>
+          <span>Shift+Drag / Right-Drag: Pan</span>
+          <span>Scroll: Zoom</span>
+          <span>Click Part: Inspect</span>
+        </div>
+      </div>
+
+      <!-- Bottom Interactive Sliders Bar -->
+      <div class="shrink-0 px-3 py-2.5 border-t border-[var(--border)] bg-[var(--card)] grid grid-cols-1 sm:grid-cols-3 gap-x-5 gap-y-2 text-xs">
+        <!-- Explode Slider -->
+        <div class="flex items-center gap-2 min-w-0">
+          <button id="playExplodeBtn" title="Animate Explode" class="shrink-0 px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85 font-mono">▶</button>
+          <span class="text-[var(--muted-foreground)] shrink-0">Explode</span>
+          <input id="explodeSlider" type="range" min="0" max="100" value="70" class="flex-1 min-w-0 accent-[var(--primary)]" />
+          <span id="explodeVal" class="font-mono tabular-nums w-9 text-right">70%</span>
+        </div>
+
+        <!-- Key Press Travel Slider -->
+        <div class="flex items-center gap-2 min-w-0">
+          <button id="pressPulseBtn" title="Test 3.0mm Choc Travel" class="shrink-0 px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85">Tap</button>
+          <span class="text-[var(--muted-foreground)] shrink-0">Key Travel</span>
+          <input id="travelSlider" type="range" min="0" max="30" value="0" class="flex-1 min-w-0 accent-[var(--primary)]" />
+          <span id="travelVal" class="font-mono tabular-nums w-12 text-right">0.0 mm</span>
+        </div>
+
+        <!-- Y-Axis Cutaway Section Plane Slider -->
+        <div class="flex items-center gap-2 min-w-0">
+          <button id="resetClipBtn" title="Disable Cutaway" class="shrink-0 px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85">Full</button>
+          <span class="text-[var(--muted-foreground)] shrink-0">Section Y</span>
+          <input id="clipSlider" type="range" min="-170" max="170" value="-170" class="flex-1 min-w-0 accent-[var(--primary)]" />
+          <span id="clipVal" class="font-mono tabular-nums w-14 text-right">Off</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- Right Sidebar: View Options & Component Layer Tree -->
+    <aside id="sidePanel" class="hidden md:flex flex-col w-64 shrink-0 border-l border-[var(--border)] bg-[var(--card)] min-h-0">
+      <div class="p-3 border-b border-[var(--border)] space-y-2 text-xs">
+        <div class="font-semibold text-[var(--foreground)]">Display Options</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <label class="flex items-center gap-1.5 cursor-pointer select-none">
+            <input id="chkXray" type="checkbox" class="accent-[var(--primary)]" />
+            <span>X-Ray Shell</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer select-none">
+            <input id="chkDock" type="checkbox" checked class="accent-[var(--primary)]" />
+            <span>Wall Dock</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer select-none">
+            <input id="chkGrid" type="checkbox" checked class="accent-[var(--primary)]" />
+            <span>Floor Grid</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer select-none">
+            <input id="chkSpin" type="checkbox" class="accent-[var(--primary)]" />
+            <span>Auto Orbit</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="px-3 pt-2.5 pb-1 flex items-center justify-between text-xs">
+        <span class="font-semibold">Components (16)</span>
+        <div class="flex gap-2">
+          <button id="showAllBtn" class="text-[var(--link)] hover:underline">All</button>
+          <button id="resetViewBtn" class="text-[var(--link)] hover:underline">Reset</button>
+        </div>
+      </div>
+
+      <div id="partList" class="flex-1 overflow-y-auto px-2 pb-3 space-y-0.5 text-xs"></div>
+    </aside>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Embedded Exact CAD Meshes (gzipped transposed int16 verts + uint16 faces)
+    // =========================================================================
+    const VIEWER_PAYLOAD = /*__VIEWER_PAYLOAD__*/null;
+
+    // Component catalog: visual styling, explode Z-stack offset, and engineering metadata
+    const PART_META = {
+      cap_up:      { name: 'Keycap 1 — Shutter Up (▲)',   color: [0.33, 0.64, 0.92], spec: 0.25, explodeZ:  34.0, isKeycap: true,  mat: 'Matte PETG/PLA+',  dim: '16.4 × 16.4 × 3.0 mm', desc: 'Flat 3D-printed Kailh Choc v1 cap with 0.3 mm recessed ▲ tactile icon; prints flat upside-down with zero support.' },
+      cap_down:    { name: 'Keycap 2 — Shutter Down (▼)', color: [0.33, 0.64, 0.92], spec: 0.25, explodeZ:  34.0, isKeycap: true,  mat: 'Matte PETG/PLA+',  dim: '16.4 × 16.4 × 3.0 mm', desc: 'Flat 3D-printed Kailh Choc v1 cap with 0.3 mm recessed ▼ tactile icon; 0.4 mm skirt clearance around switch housing.' },
+      cap_sun:     { name: 'Keycap 3 — Light / Sun (☀)',  color: [0.96, 0.77, 0.26], spec: 0.25, explodeZ:  34.0, isKeycap: true,  mat: 'Matte PETG/PLA+',  dim: '16.4 × 16.4 × 3.0 mm', desc: 'Flat 3D-printed Kailh Choc v1 cap with 0.3 mm recessed ☀ icon for easy touch identification in dark bedrooms.' },
+      cap_moon:    { name: 'Keycap 4 — Night / Moon (☾)', color: [0.58, 0.50, 0.86], spec: 0.25, explodeZ:  34.0, isKeycap: true,  mat: 'Matte PETG/PLA+',  dim: '16.4 × 16.4 × 3.0 mm', desc: 'Flat 3D-printed Kailh Choc v1 cap with 0.3 mm recessed ☾ icon; dual 5.7 mm Choc v1 stem prongs.' },
+      top:         { name: 'Top Shell (Bezel)',           color: [0.89, 0.91, 0.93], spec: 0.20, explodeZ:  22.0, isTopShell: true, mat: 'Matte White PETG', dim: '86.0 × 29.0 × 11.95 mm', desc: 'Zero-support upside-down print (0.00 mm² overhang). Features 4-key bezel well, 0.4 mm blind RGB diffuser & 4 perimeter snap hooks.' },
+      switches:    { name: 'SW1–SW4 — Kailh Choc v1',     color: [0.24, 0.25, 0.29], spec: 0.35, explodeZ:  11.0, mat: 'PG1350 Low-Profile', dim: '15.0 × 15.0 × 8.0 mm', desc: 'Direct-soldered 5-pin Kailh Choc v1 switches (3.0 mm travel) mounted on F.Cu directly above the stacked rear electronics bay.' },
+      led_rgb:     { name: 'D1 — 1616 RGB Status LED',    color: [0.16, 0.88, 0.52], spec: 0.80, explodeZ:   8.0, mat: '1616 SMD Common-Anode', dim: '1.6 × 1.6 × 0.8 mm', desc: 'Mounted on F.Cu top bezel strip (Y = +9.4 mm); shines softly through 0.4 mm blind top diffuser with 0.00 µA idle draw.' },
+      resistors:   { name: 'R1–R3 — LED Resistors (0805)',color: [0.92, 0.52, 0.16], spec: 0.45, explodeZ:   7.0, mat: '0805 SMD (1k/1k/680Ω)', dim: '2.0 × 1.25 × 0.55 mm', desc: 'Inline along F.Cu top bezel strip; bedroom-friendly current sizing (~0.5–1.4 mA/ch) safely within P1.11 high-drive spec.' },
+      pcb:         { name: 'Carrier PCB (2-Layer FR4)',   color: [0.11, 0.46, 0.25], spec: 0.40, explodeZ:   0.0, mat: '1.2 mm FR4 ENIG',  dim: '81.0 × 22.0 × 1.2 mm', desc: '53% smaller 0-DRC / 0-ERC KiCad 7 board with switches on F.Cu, XIAO/SW5/J1 on B.Cu, and strict RF keep-out over ceramic antenna.' },
+      pair_sw:     { name: 'SW5 — Pinhole Pairing Tact',  color: [0.90, 0.42, 0.22], spec: 0.40, explodeZ:  -4.0, mat: '3×4 mm SMD (B.Cu)', dim: '4.0 × 3.0 × 2.0 mm', desc: 'Mounted on B.Cu between XIAO and LiPo above Ø1.6 mm paperclip guide collar; 5 s hold pairs ZHA, 10 s hold factory resets.' },
+      lipo_shield: { name: 'Battery Shield Plate',        color: [0.95, 0.72, 0.22], spec: 0.25, explodeZ:  -8.0, mat: 'Rigid 0.8 mm PETG', dim: '35.6 × 21.2 × 0.8 mm', desc: 'Drop-in zero-support safety barrier seated on bottom ledges (Z = 6.45 mm) — physically isolates LiPo pouch from Choc underside solder pins.' },
+      xiao:        { name: 'U1 — XIAO nRF54L15 (V1.2)',   color: [0.15, 0.34, 0.72], spec: 0.50, explodeZ: -12.0, mat: 'Nordic nRF54L15 SoC', dim: '21.0 × 17.5 × 7.5 mm', desc: 'Mounted upside-down on B.Cu via 3.1 mm SMD riser headers clearing SW1 pins; USB-C exits left wall (-X), antenna faces +X keep-out.' },
+      lipo:        { name: 'BT1 — 502035 LiPo (400 mAh)', color: [0.76, 0.79, 0.84], spec: 0.65, explodeZ: -16.0, mat: '3.7V LiPo + PCM',  dim: '35.0 × 20.0 × 5.0 mm', desc: 'Sits flat on the 1.2 mm bottom floor directly behind SW2–SW4 (11 mm clear of XIAO RF antenna); ~2 years runtime per USB-C charge.' },
+      magnets:     { name: 'MAG1–2 — N52 Dock Magnets',   color: [0.78, 0.82, 0.88], spec: 0.90, explodeZ: -21.0, mat: 'N52 Neodymium Ni', dim: 'Ø10.0 × 1.5 mm (×2)', desc: 'Symmetric at X = ±34 mm inside blind bottom pockets behind 0.5 mm solid skin — maximum docking stability with zero exterior holes.' },
+      bottom:      { name: 'Bottom Shell (Rear Bay)',     color: [0.84, 0.85, 0.83], spec: 0.20, explodeZ: -26.0, isTopShell: true, mat: 'Matte White PETG', dim: '86.0 × 29.0 × 6.75 mm', desc: 'Zero-support flat print (0.00 mm² overhang) with open-top USB-C U-slot (-X), blind magnet pockets, shield ledges, PCB pins & pinhole collar.' },
+      wall_dock:   { name: 'Compact Magnetic Wall Dock',  color: [0.64, 0.68, 0.74], spec: 0.20, explodeZ: -38.0, isDock: true, mat: 'Satin Grey PETG', dim: '91.2 × 34.2 × 5.6 mm', desc: '43% smaller zero-support monolithic open-top U-cradle with 2 symmetric Ø10 × 1.5 mm magnet pockets (±34 mm).' },
+    };
+
+    const PART_ORDER = [
+      'cap_up', 'cap_down', 'cap_sun', 'cap_moon',
+      'top', 'switches', 'led_rgb', 'resistors', 'pcb',
+      'pair_sw', 'lipo_shield', 'xiao', 'lipo',
+      'magnets', 'bottom', 'wall_dock'
+    ];
+
+    // =========================================================================
+    // Minimal 4x4 Matrix & Vector Math
+    // =========================================================================
+    const M4 = {
+      perspective(fovY, aspect, near, far) {
+        const f = 1.0 / Math.tan(fovY / 2), nf = 1 / (near - far);
+        return new Float32Array([
+          f / aspect, 0, 0, 0,
+          0, f, 0, 0,
+          0, 0, (far + near) * nf, -1,
+          0, 0, 2 * far * near * nf, 0
+        ]);
+      },
+      lookAt(eye, target, up) {
+        let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+        let rl = 1 / Math.hypot(zx, zy, zz); zx *= rl; zy *= rl; zz *= rl;
+        let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+        rl = 1 / (Math.hypot(xx, xy, xz) || 1); xx *= rl; xy *= rl; xz *= rl;
+        let yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+        return new Float32Array([
+          xx, yx, zx, 0,
+          xy, yy, zy, 0,
+          xz, yz, zz, 0,
+          -(xx*eye[0]+xy*eye[1]+xz*eye[2]),
+          -(yx*eye[0]+yy*eye[1]+yz*eye[2]),
+          -(zx*eye[0]+zy*eye[1]+zz*eye[2]),
+          1
+        ]);
+      },
+      mul(a, b) {
+        const o = new Float32Array(16);
+        for (let c = 0; c < 4; c++) {
+          for (let r = 0; r < 4; r++) {
+            o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+          }
+        }
+        return o;
+      },
+      invert(m) {
+        const inv = new Float32Array(16);
+        inv[0] = m[5]*m[10]*m[15] - m[5]*m[11]*m[14] - m[9]*m[6]*m[15] + m[9]*m[7]*m[14] + m[13]*m[6]*m[11] - m[13]*m[7]*m[10];
+        inv[4] = -m[4]*m[10]*m[15] + m[4]*m[11]*m[14] + m[8]*m[6]*m[15] - m[8]*m[7]*m[14] - m[12]*m[6]*m[11] + m[12]*m[7]*m[10];
+        inv[8] = m[4]*m[9]*m[15] - m[4]*m[11]*m[13] - m[8]*m[5]*m[15] + m[8]*m[7]*m[13] + m[12]*m[5]*m[11] - m[12]*m[7]*m[9];
+        inv[12] = -m[4]*m[9]*m[14] + m[4]*m[10]*m[13] + m[8]*m[5]*m[14] - m[8]*m[6]*m[13] - m[12]*m[5]*m[10] + m[12]*m[6]*m[9];
+        inv[1] = -m[1]*m[10]*m[15] + m[1]*m[11]*m[14] + m[9]*m[2]*m[15] - m[9]*m[3]*m[14] - m[13]*m[2]*m[11] + m[13]*m[3]*m[10];
+        inv[5] = m[0]*m[10]*m[15] - m[0]*m[11]*m[14] - m[8]*m[2]*m[15] + m[8]*m[3]*m[14] + m[12]*m[2]*m[11] - m[12]*m[3]*m[10];
+        inv[9] = -m[0]*m[9]*m[15] + m[0]*m[11]*m[13] + m[8]*m[1]*m[15] - m[8]*m[3]*m[13] - m[12]*m[1]*m[11] + m[12]*m[3]*m[9];
+        inv[13] = m[0]*m[9]*m[14] - m[0]*m[10]*m[13] - m[8]*m[1]*m[14] + m[8]*m[2]*m[13] + m[12]*m[1]*m[10] - m[12]*m[2]*m[9];
+        inv[2] = m[1]*m[6]*m[15] - m[1]*m[7]*m[14] - m[5]*m[2]*m[15] + m[5]*m[3]*m[14] + m[13]*m[2]*m[7] - m[13]*m[3]*m[6];
+        inv[6] = -m[0]*m[6]*m[15] + m[0]*m[7]*m[14] + m[4]*m[2]*m[15] - m[4]*m[3]*m[14] - m[12]*m[2]*m[7] + m[12]*m[3]*m[6];
+        inv[10] = m[0]*m[5]*m[15] - m[0]*m[7]*m[13] - m[4]*m[1]*m[15] + m[4]*m[3]*m[13] + m[12]*m[1]*m[7] - m[12]*m[3]*m[5];
+        inv[14] = -m[0]*m[5]*m[14] + m[0]*m[6]*m[13] + m[4]*m[1]*m[14] - m[4]*m[2]*m[13] - m[12]*m[1]*m[6] + m[12]*m[2]*m[5];
+        inv[3] = -m[1]*m[6]*m[11] + m[1]*m[7]*m[10] + m[5]*m[2]*m[11] - m[5]*m[3]*m[10] - m[9]*m[2]*m[7] + m[9]*m[3]*m[6];
+        inv[7] = m[0]*m[6]*m[11] - m[0]*m[7]*m[10] - m[4]*m[2]*m[11] + m[4]*m[3]*m[10] + m[8]*m[2]*m[7] - m[8]*m[3]*m[6];
+        inv[11] = -m[0]*m[5]*m[11] + m[0]*m[7]*m[9] + m[4]*m[1]*m[11] - m[4]*m[3]*m[9] - m[8]*m[1]*m[7] + m[8]*m[3]*m[5];
+        inv[15] = m[0]*m[5]*m[10] - m[0]*m[6]*m[9] - m[4]*m[1]*m[10] + m[4]*m[2]*m[9] + m[8]*m[1]*m[6] - m[8]*m[2]*m[5];
+        let det = m[0]*inv[0] + m[1]*inv[4] + m[2]*inv[8] + m[3]*inv[12];
+        if (!det) return null;
+        det = 1 / det;
+        for (let i = 0; i < 16; i++) inv[i] *= det;
+        return inv;
+      }
+    };
+
+    // =========================================================================
+    // WebGL Studio CAD Renderer
+    // =========================================================================
+    const canvas = document.getElementById('glCanvas');
+    const gl = canvas.getContext('webgl2', { antialias: true, alpha: false }) || canvas.getContext('webgl', { antialias: true, alpha: false });
+
+    const VS_MESH = `
+      attribute vec3 aPos;
+      attribute vec3 aNorm;
+      uniform mat4 uVP;
+      uniform vec3 uOffset;
+      varying vec3 vWorldPos;
+      varying vec3 vNorm;
+      void main() {
+        vec3 wp = aPos + uOffset;
+        vWorldPos = wp;
+        vNorm = aNorm;
+        gl_Position = uVP * vec4(wp, 1.0);
+      }
+    `;
+
+    const FS_MESH = `
+      precision highp float;
+      varying vec3 vWorldPos;
+      varying vec3 vNorm;
+      uniform vec3 uColor;
+      uniform float uSpec;
+      uniform float uAlpha;
+      uniform float uClipY;
+      uniform float uSelected;
+      uniform vec3 uEye;
+      uniform float uIsLightTheme;
+      void main() {
+        if (vWorldPos.y < uClipY) discard;
+
+        vec3 N = normalize(vNorm);
+        if (!gl_FrontFacing) N = -N;
+        vec3 V = normalize(uEye - vWorldPos);
+
+        // 3-point CAD studio lighting (Key, Fill, Rim)
+        vec3 L1 = normalize(vec3(0.55, -0.65, 0.85));
+        vec3 L2 = normalize(vec3(-0.75, 0.45, 0.40));
+        vec3 L3 = normalize(vec3(0.10, 0.85, -0.30));
+
+        float d1 = max(dot(N, L1), 0.0);
+        float d2 = max(dot(N, L2), 0.0);
+        float d3 = max(dot(N, L3), 0.0);
+
+        vec3 H1 = normalize(L1 + V);
+        float spec = pow(max(dot(N, H1), 0.0), mix(18.0, 64.0, uSpec)) * uSpec * 0.55;
+
+        // Hemisphere ambient
+        float hemi = 0.5 + 0.5 * N.z;
+        vec3 amb = mix(vec3(0.18, 0.20, 0.24), vec3(0.36, 0.38, 0.42), hemi);
+        if (uIsLightTheme > 0.5) amb *= 1.15;
+
+        vec3 base = uColor;
+        // Distinct section-cut interior shading on backfaces when slicing
+        if (!gl_FrontFacing && uClipY > -100.0) {
+          base = mix(base * 0.72, vec3(0.86, 0.48, 0.22), 0.45);
+        } else if (!gl_FrontFacing) {
+          base *= 0.85;
+        }
+
+        vec3 col = base * (amb + d1 * 0.76 + d2 * 0.30 + d3 * 0.14) + vec3(spec);
+
+        // Selection rim highlight
+        if (uSelected > 0.5) {
+          float rim = pow(1.0 - max(dot(N, V), 0.0), 2.2);
+          col = mix(col, vec3(0.25, 0.65, 1.0), 0.22 + 0.55 * rim);
+        }
+
+        // Subtle gamma
+        col = pow(clamp(col, 0.0, 1.0), vec3(0.92));
+        gl_FragColor = vec4(col, uAlpha);
+      }
+    `;
+
+    const VS_LINE = `
+      attribute vec3 aPos;
+      uniform mat4 uVP;
+      void main() { gl_Position = uVP * vec4(aPos, 1.0); }
+    `;
+    const FS_LINE = `
+      precision mediump float;
+      uniform vec4 uColor;
+      void main() { gl_FragColor = uColor; }
+    `;
+
+    function compileProgram(vsSrc, fsSrc) {
+      const mk = (type, src) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+        return s;
+      };
+      const p = gl.createProgram();
+      gl.attachShader(p, mk(gl.VERTEX_SHADER, vsSrc));
+      gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      return p;
+    }
+
+    const meshProg = compileProgram(VS_MESH, FS_MESH);
+    const lineProg = compileProgram(VS_LINE, FS_LINE);
+
+    // Build floor grid geometry at z = -34mm (or dynamically right below lowest part)
+    function createGridBuffer() {
+      const pts = [];
+      const size = 90, step = 10;
+      for (let x = -size; x <= size; x += step) { pts.push(x, -size, 0, x, size, 0); }
+      for (let y = -size; y <= size; y += step) { pts.push(-size, y, 0, size, y, 0); }
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.STATIC_DRAW);
+      return { buf, count: pts.length / 3 };
+    }
+    const gridGeom = createGridBuffer();
+
+    // Scene state
+    const state = {
+      yaw: -0.66,
+      pitch: 0.44,
+      dist: 175,
+      target: [0, 0, 5],
+      explode: 0.70,
+      travel: 0.0,
+      clipY: -17.0, // <= -16.8 means disabled
+      xray: false,
+      showDock: true,
+      showGrid: true,
+      autoSpin: false,
+      animExplode: false,
+      animDir: 1,
+      selectedId: null,
+      visible: Object.fromEntries(PART_ORDER.map(id => [id, true])),
+      parts: {},
+      ready: false,
+    };
+
+    // =========================================================================
+    // Unpack Exact Gzipped CAD Meshes into Flat-Shaded WebGL Buffers
+    // =========================================================================
+    async function loadMeshes() {
+      if (!VIEWER_PAYLOAD) throw new Error('Mesh payload missing');
+      const rawBin = Uint8Array.from(atob(VIEWER_PAYLOAD.b64), c => c.charCodeAt(0));
+      const ds = new DecompressionStream('gzip');
+      const writer = ds.writable.getWriter();
+      writer.write(rawBin);
+      writer.close();
+      const buf = await new Response(ds.readable).arrayBuffer();
+      const dv = new DataView(buf);
+
+      for (const item of VIEWER_PAYLOAD.manifest) {
+        const vc = item.vc, fc = item.fc;
+        // Read transposed int16 vertices (scale 1/50 mm)
+        const vx = new Float32Array(vc), vy = new Float32Array(vc), vz = new Float32Array(vc);
+        let off = item.vo;
+        for (let i = 0; i < vc; i++, off += 2) vx[i] = dv.getInt16(off, true) * 0.02;
+        for (let i = 0; i < vc; i++, off += 2) vy[i] = dv.getInt16(off, true) * 0.02;
+        for (let i = 0; i < vc; i++, off += 2) vz[i] = dv.getInt16(off, true) * 0.02;
+
+        // Read transposed uint16 triangle indices
+        const f0 = new Uint16Array(fc), f1 = new Uint16Array(fc), f2 = new Uint16Array(fc);
+        off = item.fo;
+        for (let i = 0; i < fc; i++, off += 2) f0[i] = dv.getUint16(off, true);
+        for (let i = 0; i < fc; i++, off += 2) f1[i] = dv.getUint16(off, true);
+        for (let i = 0; i < fc; i++, off += 2) f2[i] = dv.getUint16(off, true);
+
+        // Expand into unindexed flat-shaded triangles for crisp CAD edges & chamfers
+        const pos = new Float32Array(fc * 9);
+        const norm = new Float32Array(fc * 9);
+        for (let t = 0; t < fc; t++) {
+          const i0 = f0[t], i1 = f1[t], i2 = f2[t];
+          const x0 = vx[i0], y0 = vy[i0], z0 = vz[i0];
+          const x1 = vx[i1], y1 = vy[i1], z1 = vz[i1];
+          const x2 = vx[i2], y2 = vy[i2], z2 = vz[i2];
+          const ux = x1 - x0, uy = y1 - y0, uz = z1 - z0;
+          const wx = x2 - x0, wy = y2 - y0, wz = z2 - z0;
+          let nx = uy*wz - uz*wy, ny = uz*wx - ux*wz, nz = ux*wy - uy*wx;
+          const nl = Math.hypot(nx, ny, nz) || 1;
+          nx /= nl; ny /= nl; nz /= nl;
+          const b = t * 9;
+          pos[b]=x0; pos[b+1]=y0; pos[b+2]=z0;
+          pos[b+3]=x1; pos[b+4]=y1; pos[b+5]=z1;
+          pos[b+6]=x2; pos[b+7]=y2; pos[b+8]=z2;
+          for (let k = 0; k < 9; k += 3) { norm[b+k]=nx; norm[b+k+1]=ny; norm[b+k+2]=nz; }
+        }
+
+        const pBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, pBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW);
+
+        const nBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, nBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, norm, gl.STATIC_DRAW);
+
+        state.parts[item.id] = {
+          id: item.id,
+          pBuf, nBuf,
+          vertCount: fc * 3,
+          posArray: pos,
+          bbox: item.bbox,
+          meta: PART_META[item.id],
+        };
+      }
+
+      state.ready = true;
+      document.getElementById('loadingBadge').classList.add('hidden');
+      buildPartListUI();
+      requestRender();
+    }
+
+    function getPartOffsetZ(id) {
+      const m = PART_META[id];
+      let z = m.explodeZ * state.explode;
+      if (m.isKeycap) z -= state.travel;
+      return z;
+    }
+
+    // =========================================================================
+    // Theme-Aware Canvas Clear & Render Loop
+    // =========================================================================
+    let isLight = false;
+    let usingFallbackTheme = false;
+    function syncTheme() {
+      const rootStyle = getComputedStyle(document.documentElement);
+      const hasHostVars = usingFallbackTheme ? false : Boolean(rootStyle.getPropertyValue('--background').trim());
+      if (!hasHostVars) {
+        usingFallbackTheme = true;
+        isLight = document.documentElement.classList.contains('light') ||
+          (!document.documentElement.classList.contains('dark') &&
+           window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+        const vars = isLight ? {
+          '--background': '#f4f6fa', '--foreground': '#0f172a', '--card': '#ffffff',
+          '--border': '#d8dee9', '--secondary': '#e5e9f0', '--secondary-foreground': '#1e293b',
+          '--primary': '#2563eb', '--primary-foreground': '#ffffff',
+          '--muted-foreground': '#64748b', '--link': '#2563eb'
+        } : {
+          '--background': '#0f1117', '--foreground': '#e2e8f0', '--card': '#161922',
+          '--border': '#2a3040', '--secondary': '#232836', '--secondary-foreground': '#e2e8f0',
+          '--primary': '#3b82f6', '--primary-foreground': '#ffffff',
+          '--muted-foreground': '#94a3b8', '--link': '#60a5fa'
+        };
+        for (const [k, v] of Object.entries(vars)) document.documentElement.style.setProperty(k, v);
+      } else {
+        isLight = document.documentElement.classList.contains('light');
+      }
+      requestRender();
+    }
+    window.addEventListener('themechange', syncTheme);
+
+    let lastVP = null, lastEye = null;
+    let rafId = null;
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+      const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+
+    function drawFrame() {
+      rafId = null;
+      if (!state.ready) return;
+      resizeCanvas();
+
+      // Theme-matched studio backdrop
+      if (isLight) {
+        gl.clearColor(0.94, 0.95, 0.97, 1.0);
+      } else {
+        gl.clearColor(0.08, 0.09, 0.12, 1.0);
+      }
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+
+      const aspect = canvas.width / Math.max(1, canvas.height);
+      const eye = [
+        state.target[0] + state.dist * Math.cos(state.pitch) * Math.sin(state.yaw),
+        state.target[1] - state.dist * Math.cos(state.pitch) * Math.cos(state.yaw),
+        state.target[2] + state.dist * Math.sin(state.pitch),
+      ];
+      const proj = M4.perspective(34 * Math.PI / 180, aspect, 1.0, 900.0);
+      const view = M4.lookAt(eye, state.target, [0, 0, 1]);
+      const vp = M4.mul(proj, view);
+      lastVP = vp;
+      lastEye = eye;
+
+      // 1. Optional Floor Grid beneath lowest visible element
+      if (state.showGrid) {
+        const floorZ = (state.showDock && state.visible.wall_dock)
+          ? (-4.5 + PART_META.wall_dock.explodeZ * state.explode)
+          : (-1.5 + PART_META.bottom.explodeZ * state.explode);
+        const gridVP = M4.mul(vp, new Float32Array([
+          1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,floorZ,1
+        ]));
+        gl.useProgram(lineProg);
+        gl.uniformMatrix4fv(gl.getUniformLocation(lineProg, 'uVP'), false, gridVP);
+        gl.uniform4fv(
+          gl.getUniformLocation(lineProg, 'uColor'),
+          isLight ? [0.76, 0.79, 0.84, 1.0] : [0.20, 0.22, 0.28, 1.0]
+        );
+        const locPos = gl.getAttribLocation(lineProg, 'aPos');
+        gl.bindBuffer(gl.ARRAY_BUFFER, gridGeom.buf);
+        gl.enableVertexAttribArray(locPos);
+        gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.LINES, 0, gridGeom.count);
+      }
+
+      // 2. Render Meshes (opaque first, translucent X-Ray top shell second!)
+      gl.useProgram(meshProg);
+      const uVP = gl.getUniformLocation(meshProg, 'uVP');
+      const uOffset = gl.getUniformLocation(meshProg, 'uOffset');
+      const uColor = gl.getUniformLocation(meshProg, 'uColor');
+      const uSpec = gl.getUniformLocation(meshProg, 'uSpec');
+      const uAlpha = gl.getUniformLocation(meshProg, 'uAlpha');
+      const uClipY = gl.getUniformLocation(meshProg, 'uClipY');
+      const uSelected = gl.getUniformLocation(meshProg, 'uSelected');
+      const uEye = gl.getUniformLocation(meshProg, 'uEye');
+      const uLight = gl.getUniformLocation(meshProg, 'uIsLightTheme');
+      const aPos = gl.getAttribLocation(meshProg, 'aPos');
+      const aNorm = gl.getAttribLocation(meshProg, 'aNorm');
+
+      gl.uniformMatrix4fv(uVP, false, vp);
+      gl.uniform3fv(uEye, eye);
+      gl.uniform1f(uClipY, state.clipY <= -16.8 ? -999.0 : state.clipY);
+      gl.uniform1f(uLight, isLight ? 1.0 : 0.0);
+
+      const opaqueList = [], alphaList = [];
+      for (const id of PART_ORDER) {
+        if (!state.visible[id]) continue;
+        if (id === 'wall_dock' && !state.showDock) continue;
+        const p = state.parts[id];
+        if (!p) continue;
+        if (state.xray && p.meta.isTopShell) alphaList.push(p);
+        else opaqueList.push(p);
+      }
+
+      const renderPart = (p, alpha) => {
+        gl.bindBuffer(gl.ARRAY_BUFFER, p.pBuf);
+        gl.enableVertexAttribArray(aPos);
+        gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, p.nBuf);
+        gl.enableVertexAttribArray(aNorm);
+        gl.vertexAttribPointer(aNorm, 3, gl.FLOAT, false, 0, 0);
+
+        gl.uniform3fv(uOffset, [0, 0, getPartOffsetZ(p.id)]);
+        gl.uniform3fv(uColor, p.meta.color);
+        gl.uniform1f(uSpec, p.meta.spec);
+        gl.uniform1f(uAlpha, alpha);
+        gl.uniform1f(uSelected, state.selectedId === p.id ? 1.0 : 0.0);
+        gl.drawArrays(gl.TRIANGLES, 0, p.vertCount);
+      };
+
+      gl.disable(gl.BLEND);
+      gl.depthMask(true);
+      for (const p of opaqueList) renderPart(p, 1.0);
+
+      if (alphaList.length) {
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+        for (const p of alphaList) renderPart(p, 0.28);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+      }
+
+      // Continuous animations
+      if (state.autoSpin || state.animExplode) {
+        if (state.autoSpin) state.yaw += 0.008;
+        if (state.animExplode) {
+          state.explode += 0.007 * state.animDir;
+          if (state.explode >= 1.0) { state.explode = 1.0; state.animDir = -1; }
+          if (state.explode <= 0.0) { state.explode = 0.0; state.animDir = 1; }
+          document.getElementById('explodeSlider').value = Math.round(state.explode * 100);
+          document.getElementById('explodeVal').textContent = Math.round(state.explode * 100) + '%';
+        }
+        requestRender();
+      }
+    }
+
+    function requestRender() {
+      if (!rafId) rafId = requestAnimationFrame(drawFrame);
+    }
+
+    // =========================================================================
+    // Exact Ray-Triangle 3D Picking (Click Component to Inspect)
+    // =========================================================================
+    function pickPartAt(clientX, clientY) {
+      if (!lastVP || !lastEye) return;
+      const rect = canvas.getBoundingClientRect();
+      const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
+      const ndcY = 1 - ((clientY - rect.top) / rect.height) * 2;
+      const invVP = M4.invert(lastVP);
+      if (!invVP) return;
+
+      const unproject = (z) => {
+        const x = invVP[0]*ndcX + invVP[4]*ndcY + invVP[8]*z + invVP[12];
+        const y = invVP[1]*ndcX + invVP[5]*ndcY + invVP[9]*z + invVP[13];
+        const w = invVP[3]*ndcX + invVP[7]*ndcY + invVP[11]*z + invVP[15];
+        const zz = invVP[2]*ndcX + invVP[6]*ndcY + invVP[10]*z + invVP[14];
+        return [x/w, y/w, zz/w];
+      };
+      const p0 = unproject(-1), p1 = unproject(1);
+      let dx = p1[0]-p0[0], dy = p1[1]-p0[1], dz = p1[2]-p0[2];
+      const dl = Math.hypot(dx, dy, dz) || 1;
+      dx /= dl; dy /= dl; dz /= dl;
+
+      let bestT = Infinity, bestId = null;
+      const clipActive = state.clipY > -16.8;
+
+      for (const id of PART_ORDER) {
+        if (!state.visible[id]) continue;
+        if (id === 'wall_dock' && !state.showDock) continue;
+        if (state.xray && PART_META[id].isTopShell) continue;
+        const p = state.parts[id];
+        if (!p) continue;
+        const oz = getPartOffsetZ(id);
+
+        // Quick AABB rejection
+        const bmin = [p.bbox[0][0], p.bbox[0][1], p.bbox[0][2] + oz];
+        const bmax = [p.bbox[1][0], p.bbox[1][1], p.bbox[1][2] + oz];
+        let tmin = -Infinity, tmax = Infinity;
+        const orig = [p0[0], p0[1], p0[2]], dir = [dx, dy, dz];
+        let hitBox = true;
+        for (let a = 0; a < 3; a++) {
+          if (Math.abs(dir[a]) < 1e-8) {
+            if (orig[a] < bmin[a] || orig[a] > bmax[a]) { hitBox = false; break; }
+          } else {
+            let t1 = (bmin[a] - orig[a]) / dir[a];
+            let t2 = (bmax[a] - orig[a]) / dir[a];
+            if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+            if (t1 > tmin) tmin = t1;
+            if (t2 < tmax) tmax = t2;
+            if (tmin > tmax) { hitBox = false; break; }
+          }
+        }
+        if (!hitBox || tmax < 0 || tmin > bestT) continue;
+
+        // Exact Möller–Trumbore triangle intersection
+        const arr = p.posArray;
+        for (let i = 0; i < arr.length; i += 9) {
+          const ax = arr[i], ay = arr[i+1], az = arr[i+2] + oz;
+          const e1x = arr[i+3]-ax, e1y = arr[i+4]-ay, e1z = arr[i+5]+oz-az;
+          const e2x = arr[i+6]-ax, e2y = arr[i+7]-ay, e2z = arr[i+8]+oz-az;
+          const hx = dy*e2z - dz*e2y, hy = dz*e2x - dx*e2z, hz = dx*e2y - dy*e2x;
+          const det = e1x*hx + e1y*hy + e1z*hz;
+          if (Math.abs(det) < 1e-7) continue;
+          const f = 1 / det;
+          const sx = orig[0]-ax, sy = orig[1]-ay, sz = orig[2]-az;
+          const u = f * (sx*hx + sy*hy + sz*hz);
+          if (u < 0 || u > 1) continue;
+          const qx = sy*e1z - sz*e1y, qy = sz*e1x - sx*e1z, qz = sx*e1y - sy*e1x;
+          const v = f * (dx*qx + dy*qy + dz*qz);
+          if (v < 0 || u + v > 1) continue;
+          const t = f * (e2x*qx + e2y*qy + e2z*qz);
+          if (t > 0.01 && t < bestT) {
+            const hitY = orig[1] + dy * t;
+            if (clipActive && hitY < state.clipY) continue;
+            bestT = t;
+            bestId = id;
+          }
+        }
+      }
+      selectPart(bestId);
+    }
+
+    function selectPart(id) {
+      state.selectedId = id;
+      const card = document.getElementById('inspectorCard');
+      if (!id || !PART_META[id]) {
+        card.classList.add('hidden');
+      } else {
+        const m = PART_META[id];
+        const rgb = m.color.map(c => Math.round(c * 255)).join(',');
+        document.getElementById('inspSwatch').style.backgroundColor = `rgb(${rgb})`;
+        document.getElementById('inspTitle').textContent = m.name;
+        document.getElementById('inspMeta').textContent = `${m.mat} · ${m.dim}`;
+        document.getElementById('inspDesc').textContent = m.desc;
+        card.classList.remove('hidden');
+      }
+      document.querySelectorAll('.part-row').forEach(el => {
+        el.classList.toggle('bg-[var(--secondary)]', el.dataset.id === id);
+      });
+      requestRender();
+    }
+
+    // =========================================================================
+    // Pointer Orbit / Pan / Pinch-Zoom Controls
+    // =========================================================================
+    let dragMode = null, downX = 0, downY = 0, lastX = 0, lastY = 0, moved = false;
+    let activePointers = new Map(), pinchStartDist = 0, pinchStartCam = 0;
+
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+    canvas.addEventListener('pointerdown', e => {
+      canvas.setPointerCapture(e.pointerId);
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 2) {
+        const [a, b] = [...activePointers.values()];
+        pinchStartDist = Math.hypot(a.x - b.x, a.y - b.y);
+        pinchStartCam = state.dist;
+        dragMode = 'pinch';
+        moved = true;
+      } else {
+        dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+        downX = lastX = e.clientX;
+        downY = lastY = e.clientY;
+        moved = false;
+      }
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (dragMode === 'pinch' && activePointers.size === 2) {
+        const [a, b] = [...activePointers.values()];
+        const cur = Math.hypot(a.x - b.x, a.y - b.y);
+        if (cur > 5) {
+          state.dist = Math.max(45, Math.min(360, pinchStartCam * (pinchStartDist / cur)));
+          requestRender();
+        }
+        return;
+      }
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 4) moved = true;
+
+      if (dragMode === 'orbit') {
+        state.yaw -= dx * 0.0075;
+        state.pitch = Math.max(-1.48, Math.min(1.48, state.pitch + dy * 0.0075));
+        requestRender();
+      } else if (dragMode === 'pan') {
+        const scale = state.dist * 0.0014;
+        const rx = Math.cos(state.yaw), ry = Math.sin(state.yaw);
+        state.target[0] -= dx * scale * rx;
+        state.target[1] -= dx * scale * ry;
+        state.target[2] += dy * scale;
+        requestRender();
+      }
+    });
+
+    const endPointer = e => {
+      if (!moved && activePointers.size === 1 && e.type === 'pointerup') {
+        pickPartAt(e.clientX, e.clientY);
+      }
+      activePointers.delete(e.pointerId);
+      if (activePointers.size === 0) dragMode = null;
+    };
+    canvas.addEventListener('pointerup', endPointer);
+    canvas.addEventListener('pointercancel', endPointer);
+
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      state.dist = Math.max(45, Math.min(360, state.dist * (1 + Math.sign(e.deltaY) * 0.09)));
+      requestRender();
+    }, { passive: false });
+
+    // =========================================================================
+    // UI Controls & Presets
+    // =========================================================================
+    function setPreset(name) {
+      state.animExplode = false;
+      document.getElementById('playExplodeBtn').textContent = '▶';
+
+      const presets = {
+        exploded:    { yaw: -0.66, pitch: 0.42, dist: 185, target: [0, 0, 8],    explode: 0.70, clipY: -17.0, travel: 0.0, xray: false, dock: true },
+        assembled:   { yaw: -0.58, pitch: 0.48, dist: 120, target: [0, 0, 10],   explode: 0.00, clipY: -17.0, travel: 0.0, xray: false, dock: true },
+        slice_stack: { yaw:  0.00, pitch: 0.14, dist: 112, target: [0,-1.4, 10],explode: 0.00, clipY:  -1.4, travel: 3.0, xray: false, dock: false },
+        slice_led:   { yaw:  0.00, pitch: 0.14, dist: 112, target: [0, 9.4, 11],explode: 0.00, clipY:   9.4, travel: 0.0, xray: false, dock: false },
+        usbc:        { yaw: -1.45, pitch: 0.24, dist: 112, target: [-24, 1, 8],  explode: 0.00, clipY: -17.0, travel: 0.0, xray: true,  dock: false },
+        bottom:      { yaw: -0.45, pitch:-0.92, dist: 130, target: [0, 0, 8],    explode: 0.25, clipY: -17.0, travel: 0.0, xray: false, dock: false },
+      };
+      const pr = presets[name];
+      if (!pr) return;
+      Object.assign(state, {
+        yaw: pr.yaw, pitch: pr.pitch, dist: pr.dist, target: [...pr.target],
+        explode: pr.explode, clipY: pr.clipY, travel: pr.travel, xray: pr.xray, showDock: pr.dock
+      });
+      syncSlidersToState();
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        const active = btn.dataset.preset === name;
+        btn.className = 'preset-btn px-2.5 py-1 rounded border border-[var(--border)] ' + (
+          active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-medium'
+                 : 'bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85'
+        );
+      });
+      requestRender();
+    }
+
+    function syncSlidersToState() {
+      document.getElementById('explodeSlider').value = Math.round(state.explode * 100);
+      document.getElementById('explodeVal').textContent = Math.round(state.explode * 100) + '%';
+      document.getElementById('travelSlider').value = Math.round(state.travel * 10);
+      document.getElementById('travelVal').textContent = state.travel.toFixed(1) + ' mm';
+      document.getElementById('clipSlider').value = Math.round(state.clipY * 10);
+      document.getElementById('clipVal').textContent = state.clipY <= -16.8 ? 'Off' : (state.clipY.toFixed(1) + ' mm');
+      document.getElementById('chkXray').checked = state.xray;
+      document.getElementById('chkDock').checked = state.showDock;
+    }
+
+    function buildPartListUI() {
+      const box = document.getElementById('partList');
+      box.innerHTML = '';
+      for (const id of PART_ORDER) {
+        const m = PART_META[id];
+        const rgb = m.color.map(c => Math.round(c * 255)).join(',');
+        const row = document.createElement('div');
+        row.className = 'part-row flex items-center gap-2 px-2 py-1 rounded hover:bg-[var(--secondary)]/60 cursor-pointer';
+        row.dataset.id = id;
+        row.innerHTML = `
+          <input type="checkbox" ${state.visible[id] ? 'checked' : ''} class="part-chk shrink-0 accent-[var(--primary)]" />
+          <span class="w-2.5 h-2.5 rounded-sm shrink-0 border border-[var(--border)]" style="background:rgb(${rgb})"></span>
+          <span class="truncate flex-1">${m.name}</span>
+        `;
+        row.querySelector('.part-chk').addEventListener('change', e => {
+          e.stopPropagation();
+          state.visible[id] = e.target.checked;
+          if (id === 'wall_dock') {
+            state.showDock = e.target.checked;
+            document.getElementById('chkDock').checked = e.target.checked;
+          }
+          requestRender();
+        });
+        row.addEventListener('click', e => {
+          if (e.target.tagName === 'INPUT') return;
+          selectPart(state.selectedId === id ? null : id);
+        });
+        box.appendChild(row);
+      }
+    }
+
+    document.querySelectorAll('.preset-btn').forEach(btn =>
+      btn.addEventListener('click', () => setPreset(btn.dataset.preset))
+    );
+
+    document.getElementById('explodeSlider').addEventListener('input', e => {
+      state.animExplode = false;
+      document.getElementById('playExplodeBtn').textContent = '▶';
+      state.explode = Number(e.target.value) / 100;
+      document.getElementById('explodeVal').textContent = e.target.value + '%';
+      requestRender();
+    });
+
+    document.getElementById('playExplodeBtn').addEventListener('click', e => {
+      state.animExplode = !state.animExplode;
+      e.target.textContent = state.animExplode ? '⏸' : '▶';
+      if (state.animExplode) requestRender();
+    });
+
+    document.getElementById('travelSlider').addEventListener('input', e => {
+      state.travel = Number(e.target.value) / 10;
+      document.getElementById('travelVal').textContent = state.travel.toFixed(1) + ' mm';
+      requestRender();
+    });
+
+    document.getElementById('pressPulseBtn').addEventListener('click', () => {
+      const start = performance.now();
+      const step = (now) => {
+        const t = (now - start) / 480;
+        if (t >= 1) {
+          state.travel = 0;
+        } else {
+          state.travel = 3.0 * Math.sin(t * Math.PI);
+          requestAnimationFrame(step);
+        }
+        document.getElementById('travelSlider').value = Math.round(state.travel * 10);
+        document.getElementById('travelVal').textContent = state.travel.toFixed(1) + ' mm';
+        requestRender();
+      };
+      requestAnimationFrame(step);
+    });
+
+    document.getElementById('clipSlider').addEventListener('input', e => {
+      state.clipY = Number(e.target.value) / 10;
+      document.getElementById('clipVal').textContent = state.clipY <= -16.8 ? 'Off' : (state.clipY.toFixed(1) + ' mm');
+      requestRender();
+    });
+
+    document.getElementById('resetClipBtn').addEventListener('click', () => {
+      state.clipY = -17.0;
+      syncSlidersToState();
+      requestRender();
+    });
+
+    document.getElementById('chkXray').addEventListener('change', e => { state.xray = e.target.checked; requestRender(); });
+    document.getElementById('chkDock').addEventListener('change', e => {
+      state.showDock = e.target.checked;
+      state.visible.wall_dock = e.target.checked;
+      const dockRow = document.querySelector('.part-row[data-id="wall_dock"] input');
+      if (dockRow) dockRow.checked = e.target.checked;
+      requestRender();
+    });
+    document.getElementById('chkGrid').addEventListener('change', e => { state.showGrid = e.target.checked; requestRender(); });
+    document.getElementById('chkSpin').addEventListener('change', e => { state.autoSpin = e.target.checked; if (state.autoSpin) requestRender(); });
+    document.getElementById('inspClose').addEventListener('click', () => selectPart(null));
+
+    document.getElementById('showAllBtn').addEventListener('click', () => {
+      for (const id of PART_ORDER) state.visible[id] = true;
+      state.showDock = true;
+      document.getElementById('chkDock').checked = true;
+      buildPartListUI();
+      requestRender();
+    });
+    document.getElementById('resetViewBtn').addEventListener('click', () => setPreset('exploded'));
+
+    document.getElementById('togglePanelBtn').addEventListener('click', () => {
+      const sp = document.getElementById('sidePanel');
+      sp.classList.toggle('hidden');
+      sp.classList.toggle('flex');
+      sp.classList.toggle('absolute');
+      sp.classList.toggle('right-0');
+      sp.classList.toggle('top-0');
+      sp.classList.toggle('bottom-0');
+      sp.classList.toggle('z-20');
+      sp.classList.toggle('shadow-xl');
+    });
+
+    window.addEventListener('resize', requestRender);
+    syncTheme();
+    loadMeshes().catch(err => {
+      document.getElementById('loadingBadge').textContent = 'Viewer error: ' + err.message;
+    });
+  </script>
+</body>
+</html>

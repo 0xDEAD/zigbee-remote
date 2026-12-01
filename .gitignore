@@ -1,12 +1,13 @@
 # Build & temporary artifacts
 build/
 build_*/
-cad/stl/sim/
-cad/_tmp_*.scad
-kicad/*.kicad_pcb-bak
-kicad/*.kicad_sch-bak
-kicad/*-backups/
-kicad/fp-info-cache
+**/cad/stl/sim/
+**/cad/_tmp_*.scad
+**/kicad/*.kicad_pcb-bak
+**/kicad/*.kicad_sch-bak
+**/kicad/*.kicad_prl
+**/kicad/*-backups/
+**/kicad/fp-info-cache
 __pycache__/
 *.pyc
 .DS_Store

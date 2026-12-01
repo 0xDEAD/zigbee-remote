@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "kids_remote_compact")(type "KiCad")(uri "${KIPRJMOD}/libs/kids_remote_compact.pretty")(options "")(descr "Compact variant portable footprints"))
+)

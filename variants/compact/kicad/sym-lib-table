@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "kids_remote_compact")(type "KiCad")(uri "${KIPRJMOD}/libs/kids_remote_compact.kicad_sym")(options "")(descr "Compact variant portable symbols"))
+)

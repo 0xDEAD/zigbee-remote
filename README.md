@@ -13,21 +13,35 @@ An ultra-slim (`98 × 48 × 13 mm`), kid-friendly 4-key Zigbee R23 remote contro
 
 ![Exploded View](validation/render_exploded.png)
 
+## Design Variants
+
+Two validated hardware & mechanical variants share the exact same **Zephyr Zigbee R23 firmware** (`src/`, `boards/`, `prj.conf`) and core BOM:
+
+| Variant | Outer Envelope (`L × W × H`) | Front Area | Volume | PCB Size | Collisions | Interactive 3D Viewer |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Slim (Default)** (`./`) | `98.0 × 48.0 × 13.0 mm` | `4,704 mm²` | `61.15 cm³` | `92 × 41 mm` | `0 / 90` | [`docs/3d_viewer.html`](docs/3d_viewer.html) |
+| **Compact Stacked** ([`variants/compact/`](variants/compact/DESIGN.md)) | **`86.0 × 29.0 × 18.8 mm`** | **`2,494 mm²` (`-47.0%`)** | **`46.89 cm³` (`-23.3%`)** | **`81 × 22 mm` (`-52.8%`)** | **`0 / 110`** | [`docs/3d_viewer_compact.html`](docs/3d_viewer_compact.html) |
+
+| Compact Stacked — Assembled (`86 × 29 × 18.8 mm`) | Compact Stacked — Pressed Cross-Section |
+| :---: | :---: |
+| ![Compact Assembled](variants/compact/validation/render_assembled_iso.png) | ![Compact Cross-Section](variants/compact/validation/render_section_keys_pressed.png) |
+
 ## Repository Structure
 
 | Path | Contents |
 | :--- | :--- |
-| [`DESIGN.md`](DESIGN.md) & [`design_params.json`](design_params.json) | Full engineering blueprint & single-source-of-truth coordinate/dimension spec |
-| [`src/`](src/), [`boards/`](boards/), [`prj.conf`](prj.conf), [`CMakeLists.txt`](CMakeLists.txt) | Starter **nRF Connect SDK (Zephyr + Zigbee R23)** firmware for `xiao_nrf54l15/nrf54l15/cpuapp` |
+| [`DESIGN.md`](DESIGN.md) & [`design_params.json`](design_params.json) | Full engineering blueprint & single-source-of-truth coordinate/dimension spec (Slim variant) |
+| [`variants/compact/`](variants/compact/) | Complete **Compact Stacked** alternative design (`DESIGN.md`, `design_params.json`, KiCad 7 + Gerbers/STEP, OpenSCAD + STLs, 110-pair collision validation & renders) |
+| [`src/`](src/), [`boards/`](boards/), [`prj.conf`](prj.conf), [`CMakeLists.txt`](CMakeLists.txt) | Shared **nRF Connect SDK (Zephyr + Zigbee R23)** firmware for `xiao_nrf54l15/nrf54l15/cpuapp` |
 | [`kicad/`](kicad/) | Portable KiCad 7 project (`zigbee_kids_remote.kicad_pro/.kicad_sch/.kicad_pcb`), libraries, and `fab/` Gerbers/STEP |
 | [`cad/`](cad/) | Parametric OpenSCAD sources (`enclosure_top.scad`, `enclosure_bottom.scad`, `keycaps.scad`, `wall_dock.scad`, `assembly_sim.scad`) and ready-to-slice `cad/stl/*.stl` |
 | [`scripts/`](scripts/) | Reproducible generators (`generate_kicad.py`, `generate_scad.py`, `build_3d_viewer.py`) & end-to-end verifier (`validate_all.py`) |
-| [`docs/3d_viewer.html`](docs/3d_viewer.html) | Self-contained interactive WebGL 3D exploded CAD viewer (15 exact OpenSCAD meshes, explode/key-travel/section-cutaway sliders, X-ray shell & click-to-inspect) |
+| [`docs/3d_viewer.html`](docs/3d_viewer.html) & [`docs/3d_viewer_compact.html`](docs/3d_viewer_compact.html) | Self-contained interactive WebGL 3D exploded CAD viewers for both variants (explode/key-travel/section-cutaway sliders, X-ray shell & click-to-inspect) |
 | [`validation/`](validation/) | KiCad DRC report, netlist, `validation_summary.json`, schematic/PCB plots, and 3D cross-section renders |
 
 ---
 
-## Cross-Section & PCB Verification Views
+## Cross-Section & PCB Verification Views (Slim Variant)
 
 | Keys Pressed (`3.0 mm` Travel) | Upper Bay (LiPo, LED Diffuser, Magnets, SW5, XIAO) |
 | :---: | :---: |
@@ -42,17 +56,17 @@ An ultra-slim (`98 × 48 × 13 mm`), kid-friendly 4-key Zigbee R23 remote contro
 ## Reproducing Build & Validation
 
 ```bash
-# 1. Regenerate KiCad schematic, routed PCB, and filled GND pour
+# --- Slim Variant (98 × 48 × 13 mm) ---
 python3 scripts/generate_kicad.py
-
-# 2. Regenerate OpenSCAD enclosure, keycaps, wall dock, and 3D simulation models
 python3 scripts/generate_scad.py
-
-# 3. Run full automated verification (KiCad ERC/DRC + STL watertight/overhang + Manifold3D 3D collisions + renders)
 python3 scripts/validate_all.py
-
-# 4. Rebuild self-contained WebGL 3D exploded viewer (docs/3d_viewer.html)
 python3 scripts/build_3d_viewer.py
+
+# --- Compact Stacked Variant (86 × 29 × 18.8 mm) ---
+python3 variants/compact/scripts/generate_kicad.py
+python3 variants/compact/scripts/generate_scad.py
+python3 variants/compact/scripts/validate_all.py
+python3 variants/compact/scripts/build_3d_viewer.py
 ```
 
 ## Flashing Firmware (nRF Connect SDK + Zigbee R23 Add-on)
