@@ -1,0 +1,136 @@
+{
+  "meta": {
+    "project": "zigbee_kids_remote",
+    "revision": "1.0",
+    "units": "mm",
+    "description": "Single source of truth for KiCad PCB and OpenSCAD 3D enclosure/simulation geometry"
+  },
+  "enclosure": {
+    "length_x": 98.0,
+    "width_y": 48.0,
+    "height_z": 13.0,
+    "corner_r": 4.0,
+    "wall_t": 2.0,
+    "bottom_floor_t": 1.4,
+    "top_roof_t": 1.6,
+    "parting_z": 6.0,
+    "shell_fit_gap": 0.25,
+    "pcb_xy_clearance": 0.5,
+    "snap_hook_count_per_long_side": 2,
+    "snap_x_positions": [-22.0, 22.0]
+  },
+  "pcb": {
+    "length_x": 92.0,
+    "width_y": 41.0,
+    "thickness_z": 1.2,
+    "corner_r": 2.5,
+    "z_bottom": 4.4,
+    "z_top": 5.6,
+    "kicad_origin_x": 100.0,
+    "kicad_origin_y": 100.0,
+    "alignment_holes": [
+      {"x": -42.5, "y": -16.5, "drill": 2.2},
+      {"x":  42.5, "y": -16.5, "drill": 2.2},
+      {"x": -43.0, "y":  17.5, "drill": 2.2}
+    ],
+    "rf_keepout": {
+      "x_min": 21.0,
+      "x_max": 30.0,
+      "y_min": 1.0,
+      "y_max": 19.5
+    }
+  },
+  "keys": {
+    "pitch_x": 18.0,
+    "y": -11.0,
+    "x_positions": [-27.0, -9.0, 9.0, 27.0],
+    "labels": ["UP", "DOWN", "SUN", "MOON"],
+    "switch_lower_xy": 15.0,
+    "switch_lower_h": 2.2,
+    "switch_upper_xy": 13.8,
+    "switch_total_body_h": 5.0,
+    "switch_stem_h": 3.0,
+    "switch_pin_protrusion": 2.65,
+    "keycap_xy": 16.4,
+    "keycap_corner_r": 1.6,
+    "keycap_roof_t": 1.6,
+    "keycap_skirt_h": 1.4,
+    "keycap_wall_t": 0.9,
+    "keycap_travel": 3.0,
+    "bezel_well_xy": 17.6,
+    "bezel_well_r": 2.0
+  },
+  "xiao": {
+    "x": 35.5,
+    "y": 10.2,
+    "length_x": 21.0,
+    "width_y": 17.5,
+    "pcb_t": 1.2,
+    "pin_row_spacing_y": 15.24,
+    "pin_pitch_x": 2.54,
+    "usbc_len_x": 7.5,
+    "usbc_width_y": 9.0,
+    "usbc_height_z": 3.2,
+    "usbc_overhang_x": 1.3,
+    "usbc_cutout_w": 10.4,
+    "usbc_cutout_h": 4.6,
+    "shield_len_x": 8.0,
+    "shield_width_y": 8.0,
+    "shield_height_z": 1.6
+  },
+  "lipo": {
+    "model": "502035",
+    "x": -22.5,
+    "y": 10.2,
+    "length_x": 35.0,
+    "width_y": 20.0,
+    "thickness_z": 5.0,
+    "pad_z_clearance": 0.2
+  },
+  "led_rgb": {
+    "x": 0.0,
+    "y": 10.2,
+    "size_xy": 1.6,
+    "height_z": 0.8,
+    "diffuser_diam": 3.2,
+    "diffuser_wall_t": 0.4
+  },
+  "resistors": {
+    "package": "0805",
+    "x": 8.0,
+    "y_positions": [14.0, 10.2, 6.4],
+    "values": ["1k", "1k", "680R"],
+    "refs": ["R1", "R2", "R3"],
+    "length_x": 2.0,
+    "width_y": 1.25,
+    "height_z": 0.55
+  },
+  "pair_switch": {
+    "side": "B.Cu",
+    "x": -11.0,
+    "y": 10.2,
+    "length_x": 4.0,
+    "width_y": 3.0,
+    "height_z": 2.0,
+    "pinhole_diam": 1.6
+  },
+  "magnets": {
+    "diam": 10.0,
+    "thickness_z": 1.5,
+    "pocket_diam": 10.3,
+    "pocket_floor_t": 0.5,
+    "positions": [
+      {"x": -26.0, "y": 10.2},
+      {"x":   8.0, "y": 10.2}
+    ]
+  },
+  "wall_dock": {
+    "length_x": 103.2,
+    "width_y": 52.8,
+    "base_t": 3.2,
+    "lip_h": 2.4,
+    "lip_t": 2.2,
+    "clearance_xy": 0.4,
+    "magnet_y_offset": 0.0
+  }
+}
