@@ -1,0 +1,21 @@
+%TF.GenerationSoftware,KiCad,Pcbnew,7.0.11+dfsg-1build4*%
+%TF.CreationDate,2026-12-01T09:37:43+00:00*%
+%TF.ProjectId,zigbee_kids_remote,7a696762-6565-45f6-9b69-64735f72656d,1.0*%
+%TF.SameCoordinates,Original*%
+%TF.FileFunction,Paste,Bot*%
+%TF.FilePolarity,Positive*%
+%FSLAX46Y46*%
+G04 Gerber Fmt 4.6, Leading zero omitted, Abs format (unit mm)*
+G04 Created by KiCad (PCBNEW 7.0.11+dfsg-1build4) date 2026-12-01 09:37:43*
+%MOMM*%
+%LPD*%
+G01*
+G04 APERTURE LIST*
+%ADD10R,1.100000X1.600000*%
+G04 APERTURE END LIST*
+D10*
+%TO.C,SW5*%
+X91100000Y-89800000D03*
+X86900000Y-89800000D03*
+%TD*%
+M02*
