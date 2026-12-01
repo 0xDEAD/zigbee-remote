@@ -21,7 +21,8 @@ An ultra-slim (`98 × 48 × 13 mm`), kid-friendly 4-key Zigbee R23 remote contro
 | [`src/`](src/), [`boards/`](boards/), [`prj.conf`](prj.conf), [`CMakeLists.txt`](CMakeLists.txt) | Starter **nRF Connect SDK (Zephyr + Zigbee R23)** firmware for `xiao_nrf54l15/nrf54l15/cpuapp` |
 | [`kicad/`](kicad/) | Portable KiCad 7 project (`zigbee_kids_remote.kicad_pro/.kicad_sch/.kicad_pcb`), libraries, and `fab/` Gerbers/STEP |
 | [`cad/`](cad/) | Parametric OpenSCAD sources (`enclosure_top.scad`, `enclosure_bottom.scad`, `keycaps.scad`, `wall_dock.scad`, `assembly_sim.scad`) and ready-to-slice `cad/stl/*.stl` |
-| [`scripts/`](scripts/) | Reproducible generators (`generate_kicad.py`, `generate_scad.py`) & end-to-end verifier (`validate_all.py`) |
+| [`scripts/`](scripts/) | Reproducible generators (`generate_kicad.py`, `generate_scad.py`, `build_3d_viewer.py`) & end-to-end verifier (`validate_all.py`) |
+| [`docs/3d_viewer.html`](docs/3d_viewer.html) | Self-contained interactive WebGL 3D exploded CAD viewer (15 exact OpenSCAD meshes, explode/key-travel/section-cutaway sliders, X-ray shell & click-to-inspect) |
 | [`validation/`](validation/) | KiCad DRC report, netlist, `validation_summary.json`, schematic/PCB plots, and 3D cross-section renders |
 
 ---
@@ -49,6 +50,9 @@ python3 scripts/generate_scad.py
 
 # 3. Run full automated verification (KiCad ERC/DRC + STL watertight/overhang + Manifold3D 3D collisions + renders)
 python3 scripts/validate_all.py
+
+# 4. Rebuild self-contained WebGL 3D exploded viewer (docs/3d_viewer.html)
+python3 scripts/build_3d_viewer.py
 ```
 
 ## Flashing Firmware (nRF Connect SDK + Zigbee R23 Add-on)
