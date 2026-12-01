@@ -1,0 +1,138 @@
+{
+  "kicad": {
+    "schematic_nets": 17,
+    "pcb_nets": 17,
+    "unconnected_unmarked_pins": [],
+    "dangling_single_pin_nets": [],
+    "missing_footprints": [],
+    "missing_in_pcb": [],
+    "missing_in_sch": [],
+    "drc_violations": 0,
+    "drc_unconnected_pads": 0,
+    "drc_footprint_errors": 0,
+    "passed": true
+  },
+  "printable_stls": {
+    "passed": true,
+    "meshes": {
+      "enclosure_top_print.stl": {
+        "watertight": true,
+        "winding_consistent": true,
+        "open_boundary_edges": 0,
+        "non_manifold_edges": 0,
+        "volume_mm3": 8685.31,
+        "bbox_mm": [
+          98.0,
+          48.0,
+          9.9
+        ],
+        "min_z_mm": 0.0,
+        "overhang_gt47deg_mm2": 0.0,
+        "overhang_pct": 0.0,
+        "passed": true
+      },
+      "enclosure_bottom_print.stl": {
+        "watertight": true,
+        "winding_consistent": true,
+        "open_boundary_edges": 0,
+        "non_manifold_edges": 0,
+        "volume_mm3": 9139.58,
+        "bbox_mm": [
+          98.0,
+          48.0,
+          5.95
+        ],
+        "min_z_mm": 0.0,
+        "overhang_gt47deg_mm2": 0.0,
+        "overhang_pct": 0.0,
+        "passed": true
+      },
+      "keycap_1_up_print.stl": {
+        "watertight": true,
+        "winding_consistent": true,
+        "open_boundary_edges": 0,
+        "non_manifold_edges": 0,
+        "volume_mm3": 511.4,
+        "bbox_mm": [
+          16.4,
+          16.4,
+          4.7
+        ],
+        "min_z_mm": 0.0,
+        "overhang_gt47deg_mm2": 17.92,
+        "overhang_pct": 2.134,
+        "passed": true
+      },
+      "keycap_2_down_print.stl": {
+        "watertight": true,
+        "winding_consistent": true,
+        "open_boundary_edges": 0,
+        "non_manifold_edges": 0,
+        "volume_mm3": 511.4,
+        "bbox_mm": [
+          16.4,
+          16.4,
+          4.7
+        ],
+        "min_z_mm": 0.0,
+        "overhang_gt47deg_mm2": 17.92,
+        "overhang_pct": 2.134,
+        "passed": true
+      },
+      "keycap_3_sun_print.stl": {
+        "watertight": true,
+        "winding_consistent": true,
+        "open_boundary_edges": 0,
+        "non_manifold_edges": 0,
+        "volume_mm3": 512.03,
+        "bbox_mm": [
+          16.4,
+          16.4,
+          4.7
+        ],
+        "min_z_mm": 0.0,
+        "overhang_gt47deg_mm2": 15.819,
+        "overhang_pct": 1.868,
+        "passed": true
+      },
+      "keycap_4_moon_print.stl": {
+        "watertight": true,
+        "winding_consistent": true,
+        "open_boundary_edges": 0,
+        "non_manifold_edges": 0,
+        "volume_mm3": 513.04,
+        "bbox_mm": [
+          16.4,
+          16.4,
+          4.7
+        ],
+        "min_z_mm": 0.0,
+        "overhang_gt47deg_mm2": 12.443,
+        "overhang_pct": 1.481,
+        "passed": true
+      },
+      "wall_dock_print.stl": {
+        "watertight": true,
+        "winding_consistent": true,
+        "open_boundary_edges": 0,
+        "non_manifold_edges": 0,
+        "volume_mm3": 18135.37,
+        "bbox_mm": [
+          103.2,
+          53.2,
+          5.6
+        ],
+        "min_z_mm": 0.0,
+        "overhang_gt47deg_mm2": 0.0,
+        "overhang_pct": 0.0,
+        "passed": true
+      }
+    }
+  },
+  "collision_simulation": {
+    "passed": true,
+    "checked_pairs": 90,
+    "collisions": []
+  },
+  "all_passed": true
+}
