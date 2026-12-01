@@ -1,0 +1,137 @@
+/*
+ * Devicetree Overlay for Sleek 4-Key Zigbee Kids' Remote
+ * Hardware: Seeed Studio XIAO nRF54L15 (V1.2, non-Sense) on Custom Carrier PCB
+ *
+ * Pinout Summary:
+ *   D0  (P1.04) : KEY_1     - Kailh Choc #1 (active-low, Port 1 SENSE wake)
+ *   D1  (P1.05) : KEY_2     - Kailh Choc #2 (active-low, Port 1 SENSE wake)
+ *   D2  (P1.06) : KEY_3     - Kailh Choc #3 (active-low, Port 1 SENSE wake)
+ *   D3  (P1.07) : KEY_4     - Kailh Choc #4 (active-low, Port 1 SENSE wake)
+ *   D4  (P1.10) : BTN_PAIR  - Recessed pinhole tact switch (active-low, Port 1 SENSE wake)
+ *   D5  (P1.11) : LED_COM_A - Common-Anode RGB LED supply via PWM20 CH0 (Port 1)
+ *   D8  (P2.01) : LED_R_N   - RGB Red cathode via 1.0 kOhm (active-low)
+ *   D9  (P2.04) : LED_G_N   - RGB Green cathode via 1.0 kOhm (active-low)
+ *   D10 (P2.02) : LED_B_N   - RGB Blue cathode via 680 Ohm (active-low)
+ */
+
+#include <zephyr/dt-bindings/gpio/gpio.h>
+#include <zephyr/dt-bindings/pwm/pwm.h>
+
+/ {
+	aliases {
+		key1 = &remote_key1;
+		key2 = &remote_key2;
+		key3 = &remote_key3;
+		key4 = &remote_key4;
+		pairbtn = &remote_pair_btn;
+		led-pwm-anode = &rgb_anode_pwm;
+		led-r = &rgb_cathode_r;
+		led-g = &rgb_cathode_g;
+		led-b = &rgb_cathode_b;
+	};
+
+	remote_keys {
+		compatible = "gpio-keys";
+
+		remote_key1: key_1 {
+			label = "Choc Key 1";
+			gpios = <&gpio1 4 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+		};
+
+		remote_key2: key_2 {
+			label = "Choc Key 2";
+			gpios = <&gpio1 5 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+		};
+
+		remote_key3: key_3 {
+			label = "Choc Key 3";
+			gpios = <&gpio1 6 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+		};
+
+		remote_key4: key_4 {
+			label = "Choc Key 4";
+			gpios = <&gpio1 7 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+		};
+
+		remote_pair_btn: pair_btn {
+			label = "Pinhole Pair Button";
+			gpios = <&gpio1 10 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+		};
+	};
+
+	rgb_cathodes {
+		compatible = "gpio-leds";
+
+		rgb_cathode_r: rgb_r {
+			label = "RGB Red Cathode";
+			gpios = <&gpio2 1 GPIO_ACTIVE_LOW>;
+		};
+
+		rgb_cathode_g: rgb_g {
+			label = "RGB Green Cathode";
+			gpios = <&gpio2 4 GPIO_ACTIVE_LOW>;
+		};
+
+		rgb_cathode_b: rgb_b {
+			label = "RGB Blue Cathode";
+			gpios = <&gpio2 2 GPIO_ACTIVE_LOW>;
+		};
+	};
+
+	pwm_leds {
+		compatible = "pwm-leds";
+
+		rgb_anode_pwm: rgb_anode {
+			/* 1 kHz PWM period on PWM20 CH0 (P1.11) for smooth dimming/breathing */
+			pwms = <&pwm20 0 PWM_USEC(1000) PWM_POLARITY_NORMAL>;
+		};
+	};
+
+	zephyr,user {
+		/* Onboard XIAO nRF54L15 VBAT divider is routed to AIN7 (P1.14) */
+		io-channels = <&adc 7>;
+	};
+};
+
+/*
+ * CRITICAL FOR ULTRA-LOW POWER (~3 uA sleep):
+ * Enable low-power PORT/SENSE edge detection on P1.04, P1.05, P1.06, P1.07, P1.10.
+ * Bitmask = (1<<4) | (1<<5) | (1<<6) | (1<<7) | (1<<10) = 0x04F0.
+ * Without this, Zephyr allocates high-accuracy GPIOTE channels (~20 uA penalty).
+ */
+&gpio1 {
+	status = "okay";
+	sense-edge-mask = <0x04F0>;
+};
+
+&gpio2 {
+	status = "okay";
+};
+
+&pinctrl {
+	pwm20_default: pwm20_default {
+		group1 {
+			psels = <NRF_PSEL(PWM_OUT0, 1, 11)>;
+			/* High-drive (up to 5 mA) comfortably supplies all 3 RGB channels (< 3 mA total) */
+			nordic,drive-mode = <NRF_DRIVE_S0H1>;
+		};
+	};
+
+	pwm20_sleep: pwm20_sleep {
+		group1 {
+			psels = <NRF_PSEL(PWM_OUT0, 1, 11)>;
+			low-power-enable;
+		};
+	};
+};
+
+&pwm20 {
+	status = "okay";
+	pinctrl-0 = <&pwm20_default>;
+	pinctrl-1 = <&pwm20_sleep>;
+	pinctrl-names = "default", "sleep";
+};
+
+&adc {
+	status = "okay";
+};
