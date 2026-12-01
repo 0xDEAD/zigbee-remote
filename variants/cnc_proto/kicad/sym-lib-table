@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "kids_remote_cnc")(type "KiCad")(uri "${KIPRJMOD}/libs/kids_remote_cnc.kicad_sym")(options "")(descr "CNC prototype portable symbols"))
+)

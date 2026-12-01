@@ -15,12 +15,13 @@ An ultra-slim (`98 × 48 × 13 mm`), kid-friendly 4-key Zigbee R23 remote contro
 
 ## Design Variants
 
-Two validated hardware & mechanical variants share the exact same **Zephyr Zigbee R23 firmware** (`src/`, `boards/`, `prj.conf`) and core BOM:
+Three validated hardware variants share the exact same **Zephyr Zigbee R23 firmware** (`src/`, `boards/`, `prj.conf`) and pinout (`D0`–`D10`):
 
-| Variant | Outer Envelope (`L × W × H`) | Front Area | Volume | PCB Size | Collisions | Interactive 3D Viewer |
+| Variant | Outer Envelope (`L × W × H`) | Front Area | Volume | PCB Size & Layers | Validation | Interactive / Machining View |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Slim (Default)** (`./`) | `98.0 × 48.0 × 13.0 mm` | `4,704 mm²` | `61.15 cm³` | `92 × 41 mm` | `0 / 90` | [`docs/3d_viewer.html`](docs/3d_viewer.html) |
-| **Compact Stacked** ([`variants/compact/`](variants/compact/DESIGN.md)) | **`86.0 × 29.0 × 18.8 mm`** | **`2,494 mm²` (`-47.0%`)** | **`46.89 cm³` (`-23.3%`)** | **`81 × 22 mm` (`-52.8%`)** | **`0 / 110`** | [`docs/3d_viewer_compact.html`](docs/3d_viewer_compact.html) |
+| **Slim (Default)** (`./`) | `98.0 × 48.0 × 13.0 mm` | `4,704 mm²` | `61.15 cm³` | `92 × 41 mm` (2-Layer) | `0` DRC / `0 / 90` collisions | [`docs/3d_viewer.html`](docs/3d_viewer.html) |
+| **Compact Stacked** ([`variants/compact/`](variants/compact/DESIGN.md)) | **`86.0 × 29.0 × 18.8 mm`** | **`2,494 mm²` (`-47.0%`)** | **`46.89 cm³` (`-23.3%`)** | **`81 × 22 mm` (2-Layer)** | `0` DRC / `0 / 110` collisions | [`docs/3d_viewer_compact.html`](docs/3d_viewer_compact.html) |
+| **CNC Prototype (1-Sided)** ([`variants/cnc_proto/`](variants/cnc_proto/DESIGN.md)) | *No enclosure (bench prototype)* | — | — | **`96 × 65 mm` (1-Layer `B.Cu`, `0` vias, `>= 0.84 mm` gap)** | `0` CNC-DRC / 60° V-bit & `1/32"` EM verified | [`variants/cnc_proto/validation/cnc_milling_bottom_view.png`](variants/cnc_proto/validation/cnc_milling_bottom_view.png) |
 
 | Compact Stacked — Assembled (`86 × 29 × 18.8 mm`) | Compact Stacked — Pressed Cross-Section |
 | :---: | :---: |
@@ -32,6 +33,7 @@ Two validated hardware & mechanical variants share the exact same **Zephyr Zigbe
 | :--- | :--- |
 | [`DESIGN.md`](DESIGN.md) & [`design_params.json`](design_params.json) | Full engineering blueprint & single-source-of-truth coordinate/dimension spec (Slim variant) |
 | [`variants/compact/`](variants/compact/) | Complete **Compact Stacked** alternative design (`DESIGN.md`, `design_params.json`, KiCad 7 + Gerbers/STEP, OpenSCAD + STLs, 110-pair collision validation & renders) |
+| [`variants/cnc_proto/`](variants/cnc_proto/) | **Single-Sided Desktop CNC Prototype** (`96 × 65 mm <= 70 × 100 mm`, `B.Cu` only, `0` vias/jumpers, `>= 0.84 mm` clearance for 60° V-bit & `1/32"` endmill, Gerbers + merged/split Excellon drills + machining guide) |
 | [`src/`](src/), [`boards/`](boards/), [`prj.conf`](prj.conf), [`CMakeLists.txt`](CMakeLists.txt) | Shared **nRF Connect SDK (Zephyr + Zigbee R23)** firmware for `xiao_nrf54l15/nrf54l15/cpuapp` |
 | [`kicad/`](kicad/) | Portable KiCad 7 project (`zigbee_kids_remote.kicad_pro/.kicad_sch/.kicad_pcb`), libraries, and `fab/` Gerbers/STEP |
 | [`cad/`](cad/) | Parametric OpenSCAD sources (`enclosure_top.scad`, `enclosure_bottom.scad`, `keycaps.scad`, `wall_dock.scad`, `assembly_sim.scad`) and ready-to-slice `cad/stl/*.stl` |
@@ -67,6 +69,10 @@ python3 variants/compact/scripts/generate_kicad.py
 python3 variants/compact/scripts/generate_scad.py
 python3 variants/compact/scripts/validate_all.py
 python3 variants/compact/scripts/build_3d_viewer.py
+
+# --- Single-Sided CNC Prototype Variant (96 × 65 mm, B.Cu only) ---
+python3 variants/cnc_proto/scripts/generate_kicad.py
+python3 variants/cnc_proto/scripts/validate_cnc.py
 ```
 
 ## Flashing Firmware (nRF Connect SDK + Zigbee R23 Add-on)

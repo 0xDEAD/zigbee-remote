@@ -1,0 +1,97 @@
+{
+  "meta": {
+    "project": "zigbee_kids_remote_cnc",
+    "variant": "cnc_proto",
+    "revision": "1.0",
+    "units": "mm",
+    "description": "Single-sided B.Cu desktop CNC prototype PCB using the initial side-by-side layout (96x65mm <= 70x100mm, >= 0.80mm clearance for 60-deg V-bit and 1/32-in endmill)"
+  },
+  "cnc_rules": {
+    "max_blank_x": 100.0,
+    "max_blank_y": 70.0,
+    "copper_layer": "B.Cu",
+    "min_clearance_mm": 0.80,
+    "min_track_width_mm": 0.80,
+    "signal_track_width_mm": 0.80,
+    "power_track_width_mm": 1.00,
+    "gnd_track_width_mm": 1.10,
+    "min_copper_edge_clearance_mm": 1.00,
+    "min_hole_clearance_mm": 0.80,
+    "vbit_angle_deg": 60.0,
+    "vbit_tip_mm": 0.15,
+    "vbit_doc_mm": 0.12,
+    "endmill_small_mm": 0.79375,
+    "endmill_cutout_mm": 1.5875,
+    "drill_sizes_mm": [1.0, 1.2, 1.9, 3.4]
+  },
+  "pcb": {
+    "length_x": 96.0,
+    "width_y": 65.0,
+    "thickness_z": 1.6,
+    "corner_r": 2.5,
+    "kicad_origin_x": 100.0,
+    "kicad_origin_y": 100.0,
+    "mounting_holes": [
+      {"ref": "H1", "x": -44.0, "y": -29.0, "drill": 3.4},
+      {"ref": "H2", "x":  44.0, "y": -29.0, "drill": 3.4},
+      {"ref": "H3", "x": -44.0, "y":   4.0, "drill": 3.4},
+      {"ref": "H4", "x":   6.5, "y":  25.0, "drill": 3.4}
+    ],
+    "rf_keepout": {
+      "x_min": 14.5,
+      "x_max": 21.5,
+      "y_min": 10.0,
+      "y_max": 20.6
+    }
+  },
+  "keys": {
+    "pitch_x": 18.0,
+    "y": -22.0,
+    "x_positions": [-27.0, -9.0, 9.0, 27.0],
+    "labels": ["UP", "DOWN", "SUN", "MOON"]
+  },
+  "xiao": {
+    "x": 27.2,
+    "y": 15.2,
+    "length_x": 21.0,
+    "width_y": 17.5,
+    "pin_row_spacing_y": 15.24,
+    "pin_pitch_x": 2.54,
+    "mounting": "2x7 2.54mm THT pin headers (top-mounted, soldered on B.Cu) + 2x THT wire pads for BAT+/BAT-"
+  },
+  "lipo": {
+    "model": "502035",
+    "x": -28.0,
+    "y": 20.5,
+    "length_x": 35.0,
+    "width_y": 20.0,
+    "thickness_z": 5.0
+  },
+  "lipo_header": {
+    "x": -10.0,
+    "y": -4.23,
+    "pitch_y": 2.54
+  },
+  "led_rgb": {
+    "package": "5mm 4-pin Common-Anode THT RGB LED (staggered leads, 180-deg orientation: B-G-A-R top-to-bottom)",
+    "x": -3.0,
+    "y": 15.2
+  },
+  "resistors": {
+    "package": "1/4W Axial THT (10.16mm vertical lead pitch)",
+    "x_positions": [10.5, 7.0, 3.5],
+    "y": 15.2,
+    "pitch_y": 10.16,
+    "values": ["1k", "1k", "680R"],
+    "refs": ["R1", "R2", "R3"]
+  },
+  "pair_switch": {
+    "package": "6x6mm 4-pin THT tactile switch (6.5x4.5mm footprint, top-mounted)",
+    "x": -22.0,
+    "y": 5.5
+  },
+  "test_points": {
+    "tp1": {"x": 14.5, "y": 22.82, "net": "UART_TX_SPARE"},
+    "tp2": {"x": 14.5, "y": 7.58, "net": "UART_RX_SPARE"}
+  }
+}

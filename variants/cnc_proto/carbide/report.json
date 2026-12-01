@@ -1,0 +1,116 @@
+{
+  "schema_version": "1.0",
+  "material": "fr1",
+  "board_thickness_mm": 1.6,
+  "copper_cut_depth_mm": 0.1,
+  "is_two_sided": false,
+  "origin": "bottom-left",
+  "board_size_mm": {
+    "width": 96.0,
+    "height": 65.0
+  },
+  "min_stock_size_mm": {
+    "width": 99.59,
+    "height": 68.59,
+    "bounds": [
+      -1.794,
+      -1.794,
+      97.794,
+      66.794
+    ]
+  },
+  "total_tool_changes": 2,
+  "estimated_total_time_s": 2416.8,
+  "sides": [
+    {
+      "side": "bottom",
+      "mirrored": true,
+      "gcode_files": [
+        "bottom.nc"
+      ],
+      "preview_svg": "bottom_preview.svg",
+      "finishing_tool_id": 122,
+      "tool_sequence": [
+        122,
+        410,
+        112
+      ],
+      "tool_changes": 2,
+      "estimated_time_s": 2416.8,
+      "has_unmillable_bridges": false,
+      "alignment_pins_milled": [],
+      "holding_tabs": [],
+      "hole_mapping": [
+        {
+          "nominal_diameter_mm": 1.0,
+          "tool_id": 410,
+          "tool_name": "1.0mm PCB Drill (#410)",
+          "method": "peck_drill",
+          "count": 34
+        },
+        {
+          "nominal_diameter_mm": 1.2,
+          "tool_id": 122,
+          "tool_name": "1/32\" Flat Endmill (#122)",
+          "method": "helical_bore",
+          "count": 8
+        },
+        {
+          "nominal_diameter_mm": 1.9,
+          "tool_id": 112,
+          "tool_name": "1/16\" Flat Endmill (#112)",
+          "method": "helical_bore",
+          "count": 8
+        },
+        {
+          "nominal_diameter_mm": 3.4,
+          "tool_id": 112,
+          "tool_name": "1/16\" Flat Endmill (#112)",
+          "method": "helical_bore",
+          "count": 8
+        }
+      ],
+      "stages": [
+        {
+          "tool_id": 122,
+          "tool_name": "1/32\" Flat Endmill (#122)",
+          "cut_distance_mm": 4726.29,
+          "rapid_distance_mm": 1320.54,
+          "cut_time_s": 993.3,
+          "rapid_time_s": 44.0,
+          "operations": {
+            "rubout": 120,
+            "contour": 19,
+            "helical": 8
+          }
+        },
+        {
+          "tool_id": 410,
+          "tool_name": "1.0mm PCB Drill (#410)",
+          "cut_distance_mm": 180.2,
+          "rapid_distance_mm": 455.04,
+          "cut_time_s": 127.2,
+          "rapid_time_s": 15.2,
+          "operations": {
+            "drill": 34
+          }
+        },
+        {
+          "tool_id": 112,
+          "tool_name": "1/16\" Flat Endmill (#112)",
+          "cut_distance_mm": 7394.06,
+          "rapid_distance_mm": 1181.3,
+          "cut_time_s": 1011.6,
+          "rapid_time_s": 39.4,
+          "operations": {
+            "rubout": 100,
+            "helical": 16,
+            "cutout": 1
+          }
+        }
+      ],
+      "warnings": []
+    }
+  ],
+  "warnings": []
+}

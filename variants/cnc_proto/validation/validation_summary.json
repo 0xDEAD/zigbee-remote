@@ -1,0 +1,71 @@
+{
+  "kicad": {
+    "schematic_nets": 17,
+    "pcb_nets": 17,
+    "erc_errors": 0,
+    "unconnected_unmarked_pins": [],
+    "dangling_single_pin_nets": [],
+    "missing_footprints": [],
+    "missing_in_pcb": [],
+    "missing_in_sch": [],
+    "drc_violations": 0,
+    "drc_unconnected_pads": 0,
+    "drc_footprint_errors": 0,
+    "board_size_mm": [
+      96.1,
+      65.1
+    ],
+    "fits_70x100_blank": true,
+    "strict_single_sided_b_cu": true,
+    "f_cu_pads": 0,
+    "f_cu_tracks": 0,
+    "vias": 0,
+    "unique_drill_sizes_mm": [
+      1.0,
+      1.2,
+      1.9,
+      3.4
+    ],
+    "total_drill_hits": 58,
+    "passed": true
+  },
+  "cnc_geometry": {
+    "min_copper_to_copper_gap_mm": 0.84,
+    "tightest_net_pair": [
+      "BTN_PAIR",
+      "LED_COM_A"
+    ],
+    "pairs_under_0.795mm": [],
+    "min_copper_to_npth_gap_mm": 1.4833,
+    "tightest_npth": {
+      "ref": "SW1",
+      "x": 67.5,
+      "y": 122.0,
+      "drill": 1.9
+    },
+    "min_copper_to_edge_gap_mm": 1.45,
+    "rf_keepout_copper_area_mm2": 0.0,
+    "min_annular_ring_mm": 0.35,
+    "tightest_pad": "U1.1",
+    "bit_simulations": {
+      "vbit_60deg_0.35mm": {
+        "cut_width_mm": 0.35,
+        "min_board_gap_mm": 0.84,
+        "margin_mm": 0.49,
+        "isolation_pass": true,
+        "broken_nets": [],
+        "passed": true
+      },
+      "endmill_1_32in_0.794mm": {
+        "cut_width_mm": 0.79375,
+        "min_board_gap_mm": 0.84,
+        "margin_mm": 0.0463,
+        "isolation_pass": true,
+        "broken_nets": [],
+        "passed": true
+      }
+    },
+    "passed": true
+  },
+  "all_passed": true
+}
